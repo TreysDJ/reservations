@@ -6,8 +6,9 @@ import jakarta.validation.constraints.Null;
 
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
+import java.util.Objects;
 
-record Reservation (
+record Reservation(
         @Null
         Long id,
 
@@ -25,5 +26,10 @@ record Reservation (
 
         ReservationStatus status
 ) {
-
+    public Reservation {
+            Objects.requireNonNull(userId);
+            Objects.requireNonNull(roomId);
+            Objects.requireNonNull(startDate);
+            Objects.requireNonNull(endDate);
+    }
 }

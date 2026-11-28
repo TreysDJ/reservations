@@ -35,7 +35,6 @@ function renderReservation(reservation) {
     const approveBtn = card.querySelector(`.res-approve`);
     const cancelBtn = card.querySelector(`.res-cancel`);
 
-    card.querySelector(".res-title").textContent = reservation.title;
     card.querySelector(".res-dates").textContent = `${fmt(reservation.startDate)} → ${fmt(reservation.endDate)}`;
 
     let curStatus = reservation.status;

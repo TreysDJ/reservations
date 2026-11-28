@@ -23,7 +23,6 @@ async function loadRooms() {
 
             card.querySelector('h3').textContent = room.title;
             card.querySelector('.book-btn').href = `hotel.html?roomId=${room.roomId}`;
-
             container.append(card);
         }
     } catch (error) {

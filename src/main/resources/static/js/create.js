@@ -14,9 +14,14 @@ form.addEventListener(`submit`, async (event) => {
     submit.disabled = true;
 
     const formData = new FormData(form);
+    const params = new URLSearchParams(window.location.search);
+    const roomIdFromUrl = Number(params.get('roomId'));
+    const roomIdFromForm = Number(formData.get(`room-id`));
+
+
     const payload = {
         userId: userId,
-        roomId: Number(formData.get(`room-id`)),
+        roomId: roomIdFromForm || roomIdFromUrl,
         startDate: formData.get(`date-from`),
         endDate: formData.get(`date-to`)
     };
@@ -38,9 +43,8 @@ form.addEventListener(`submit`, async (event) => {
         alert("Успешно");
         console.log(result);
     } catch (error) {
-        alert("Ошибка");
-        console.error("Ошибка обновления статуса бронирования:", error);
         alert("Не удалось создать бронирование");
+        console.error("Ошибка обновления статуса бронирования:", error);
     } finally {
         submit.disabled = false;
     }

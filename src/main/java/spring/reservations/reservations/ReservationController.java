@@ -8,16 +8,19 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 public class ReservationController {
     private final ReservationService reservationService;
+    private final ReservationCreateRequestValidator reservationCreateRequestValidator;
     private static final Logger log = LoggerFactory.getLogger(ReservationController.class);
 
     public ReservationController(@Nonnull ReservationService reservationService,
-                                 @Nonnull ReservationValidator reservationValidator
+                                 @Nonnull ReservationCreateRequestValidator reservationCreateRequestValidator
     ) {
-        this.reservationService = reservationService;
+        this.reservationService = Objects.requireNonNull(reservationService);
+        this.reservationCreateRequestValidator = Objects.requireNonNull(reservationCreateRequestValidator);
     }
 
     @GetMapping("/reservation/{id}")
@@ -69,6 +72,7 @@ public class ReservationController {
             @Nonnull @RequestBody ReservationCreateRequestDTO requestDTO
     ) {
         log.info("Called createReservation");
+        reservationCreateRequestValidator.validate(requestDTO);
         return ResponseEntity.status(201)
                 .body(toReservationCreateResponse(reservationService.createReservation(
                         requestDTO.userId(),

@@ -60,4 +60,12 @@ public interface ReservationRepository extends JpaRepository<ReservationEntity, 
             @Nonnull @Param("currentTime") Instant currentTime,
             @Nonnull @Param("status") ReservationStatus status
     );
+
+    @Query("""
+            SELECT r FROM ReservationEntity r
+            WHERE r.id = :id
+            """)
+    ReservationEntity findByIdForUpdate(
+            @Nonnull @Param("id") Long id
+    );
 }

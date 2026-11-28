@@ -4,28 +4,27 @@ import jakarta.annotation.Nonnull;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 
 @Component
-public class ReservationValidator {
-    public void validate(@Nonnull Reservation reservation) {
-        if (reservation.roomId() == null) {
+public class ReservationCreateRequestValidator {
+    public void validate(@Nonnull ReservationCreateRequestDTO requestDTO) {
+        if (requestDTO == null) {
+            throw new IllegalArgumentException("Request cannot be null");
+        }
+        if (requestDTO.roomId() == null) {
             throw new IllegalArgumentException("RoomEntity ID cannot be null");
         }
 
-        if (reservation.startDate() == null || reservation.endDate() == null) {
+        if (requestDTO.startDate() == null || requestDTO.endDate() == null) {
             throw new IllegalArgumentException("Dates cannot be null");
         }
 
-        if (!reservation.startDate().isBefore(reservation.endDate())) {
+        if (!requestDTO.startDate().isBefore(requestDTO.endDate())) {
             throw new IllegalArgumentException("Start date must be earlier than end date");
         }
 
         LocalDate today = LocalDate.now(HotelConstants.HOTEL_ZONE);
-        LocalDate startLocal = reservation.startDate()
-                .withZoneSameInstant(HotelConstants.HOTEL_ZONE)
-                .toLocalDate();
+        LocalDate startLocal = requestDTO.startDate();
         if (startLocal.isBefore(today)) {
             throw new IllegalArgumentException("Start date cannot be in the past");
         }

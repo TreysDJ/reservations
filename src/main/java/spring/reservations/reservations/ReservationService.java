@@ -5,6 +5,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -12,10 +13,10 @@ import spring.reservations.reservations.availability.ReservationAvaillabilitySer
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ReservationService {
@@ -23,6 +24,7 @@ public class ReservationService {
 
     public static final int DEFAULT_PAGE_SIZE = 10;
     public static final int DEFAULT_PAGE_NUMBER = 0;
+    private static final long TIME_FOR_PAYMENT = 15;
 
     private final ReservationRepository reservationRepository;
     private final RoomRepository roomRepository;
@@ -30,17 +32,15 @@ public class ReservationService {
     private final ReservationMapper mapper;
     private final TransactionTemplate tx;
     private final TransactionTemplate txRead;
-    private final ReservationValidator reservationValidator;
 
-    public ReservationService(@Nonnull ReservationRepository reservationRepository, @Nonnull RoomRepository roomRepository, @Nonnull ReservationMapper mapper, @Nonnull ReservationAvaillabilityService availlabilityService, @Nonnull PlatformTransactionManager txManager, @Nonnull ReservationValidator reservationValidator) {
-        this.reservationRepository = reservationRepository;
-        this.roomRepository = roomRepository;
-        this.availlabilityService = availlabilityService;
-        this.mapper = mapper;
+    public ReservationService(@Nonnull ReservationRepository reservationRepository, @Nonnull RoomRepository roomRepository, @Nonnull ReservationMapper mapper, @Nonnull ReservationAvaillabilityService availlabilityService, @Nonnull PlatformTransactionManager txManager, @Nonnull ReservationCreateRequestValidator reservationCreateRequestValidator) {
+        this.reservationRepository = Objects.requireNonNull(reservationRepository);
+        this.roomRepository = Objects.requireNonNull(roomRepository);
+        this.availlabilityService = Objects.requireNonNull(availlabilityService);
+        this.mapper = Objects.requireNonNull(mapper);
         this.tx = new TransactionTemplate(txManager);
         this.txRead = new TransactionTemplate(txManager);
         this.txRead.setReadOnly(true);
-        this.reservationValidator = reservationValidator;
     }
 
     public Reservation getReservationById(@Nonnull Long id) {
@@ -87,7 +87,6 @@ public class ReservationService {
 
         Reservation reservationToCreate = new Reservation(null, userId, roomId, startDateZd, endDateZd, null);
 
-        reservationValidator.validate(reservationToCreate);
 
         if (reservationToCreate.status() != null) {
             throw new IllegalArgumentException("Status should be empty");
@@ -113,7 +112,7 @@ public class ReservationService {
             ReservationEntity entityToSave = mapper.toEntity(reservationToCreate);
             entityToSave.setStatus(ReservationStatus.PENDING);
             entityToSave.setRoomId(reservationToCreate.roomId());
-            entityToSave.setTimeForPayment(Instant.now().plus(15, ChronoUnit.MINUTES));
+            entityToSave.setTimeForPayment(Instant.now().plus(TIME_FOR_PAYMENT, ChronoUnit.MINUTES));
             ReservationEntity savedEntity = reservationRepository.save(entityToSave);
             return mapper.toDomain(savedEntity);
         });
@@ -138,31 +137,38 @@ public class ReservationService {
     }
 
     public Reservation approveReservation(@Nonnull Long id) {
-        return tx.execute(status -> {
-            ReservationEntity reservationEntity = reservationRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Reservation with id=" + id + " not found"));
+        try {
+            return tx.execute(status -> {
+                ReservationEntity reservationEntity = reservationRepository.findById(id)
+                        .orElseThrow(() -> new EntityNotFoundException("Reservation with id=" + id + " not found"));
 
-            if (reservationEntity.getStatus() == ReservationStatus.APPROVED) {
-                return mapper.toDomain(reservationEntity);
-            }
+                if (reservationEntity.getStatus() == ReservationStatus.APPROVED) {
+                    return mapper.toDomain(reservationEntity);
+                }
 
-            if (reservationEntity.getStatus() == ReservationStatus.CANCELLED) {
-                throw new IllegalStateException("Cannot approve reservation: status=CANCELLED");
-            }
-            reservationEntity.setStatus(ReservationStatus.APPROVED);
-            ReservationEntity savedEntity = reservationRepository.save(reservationEntity);
-            return mapper.toDomain(savedEntity);
-        });
+                if (reservationEntity.getStatus() == ReservationStatus.CANCELLED) {
+                    throw new IllegalStateException("Cannot approve reservation: status=CANCELLED");
+                }
+                reservationEntity.setStatus(ReservationStatus.APPROVED);
+                ReservationEntity savedEntity = reservationRepository.save(reservationEntity);
+                return mapper.toDomain(savedEntity);
+            });
+        } catch (ObjectOptimisticLockingFailureException e) {
+            throw new IllegalStateException("Reservation was already modified, id=" + id, e);
+        }
     }
 
     public void cancelExpiredReservations() {
         List<Long> expiredReservations = reservationRepository.findExpiredReservations(Instant.now(), ReservationStatus.PENDING);
 
-        try {
-            for (Long reservationEntity : expiredReservations) {
-                cancelReservation(reservationEntity);
+        for (Long reservationId : expiredReservations) {
+            try {
+                cancelReservation(reservationId);
+            } catch (ObjectOptimisticLockingFailureException e) {
+                log.info("Failed to cancel modified reservation id=" + reservationId, e);
+            } catch (Exception e) {
+                log.error("Failde to cancel expired reservation id=" + reservationId, e);
             }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
         }
     }
 }

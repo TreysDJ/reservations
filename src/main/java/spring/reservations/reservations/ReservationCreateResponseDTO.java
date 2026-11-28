@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Null;
 
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
+import java.util.Objects;
 
 public record ReservationCreateResponseDTO(
         @Null
@@ -25,5 +26,10 @@ public record ReservationCreateResponseDTO(
 
         ReservationStatus status
 ) {
-
+        public ReservationCreateResponseDTO {
+                Objects.requireNonNull(userId);
+                Objects.requireNonNull(roomId);
+                Objects.requireNonNull(startDate);
+                Objects.requireNonNull(endDate);
+        }
 }

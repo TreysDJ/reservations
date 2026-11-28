@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.util.Objects;
 
 @Table(name = "reservations")
 @Entity
@@ -41,12 +42,12 @@ public class ReservationEntity {
     }
 
     public ReservationEntity(Long id, Long userId, Long roomId, ZonedDateTime startDate, ZonedDateTime endDate, ReservationStatus status) {
-        this.id = id;
-        this.userId = userId;
-        this.roomId = roomId;
-        this.startDate = startDate;
-        this.endDate = endDate;
-        this.status = status;
+        this.id = Objects.requireNonNull(id);
+        this.userId = Objects.requireNonNull(userId);
+        this.roomId = Objects.requireNonNull(roomId);
+        this.startDate = Objects.requireNonNull(startDate);
+        this.endDate = Objects.requireNonNull(endDate);
+        this.status = Objects.requireNonNull(status);
     }
 
     public void setId(@Nonnull Long id) {

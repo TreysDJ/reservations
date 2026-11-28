@@ -2,6 +2,8 @@ package spring.reservations.reservations;
 
 import jakarta.persistence.*;
 
+import java.util.Objects;
+
 @Table(name = "rooms")
 @Entity
 public class RoomEntity {
@@ -24,10 +26,10 @@ public class RoomEntity {
     }
 
     public RoomEntity(Long id, Long roomId, String title, String img) {
-        this.id = id;
-        this.roomId = roomId;
-        this.title = title;
-        this.img = img;
+        this.id = Objects.requireNonNull(id);
+        this.roomId = Objects.requireNonNull(roomId);
+        this.title = Objects.requireNonNull(title);
+        this.img = Objects.requireNonNull(img);
     }
 
     public Long getId() {

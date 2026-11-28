@@ -6,9 +6,9 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class ReservationValidatorTest {
+class ReservationCreateRequestValidatorTest {
 
-    private final ReservationValidator validator = new ReservationValidator();
+    private final ReservationCreateRequestValidator validator = new ReservationCreateRequestValidator();
 
     @Test
     void shouldRejectEndDateBeforeStartDate() {
